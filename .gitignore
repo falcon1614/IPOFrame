@@ -42,3 +42,7 @@ volumes/
 
 # Secrets
 secrets/
+
+.env
+.env.*
+!.env.example
