@@ -46,3 +46,9 @@ secrets/
 .env
 .env.*
 !.env.example
+
+# Database backup artifacts
+*.dump
+*.dump.sha256
+*.partial
+infrastructure/database/backups/
