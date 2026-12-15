@@ -28,6 +28,34 @@ services:
       timeout: 5s
       retries: 5
 
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: ipoframe-pgadmin
+
+    profiles:
+      - tools
+
+    restart: unless-stopped
+
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_CONFIG_SERVER_MODE: "True"
+
+    ports:
+      - "127.0.0.1:5050:80"
+
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    networks:
+      - ipoframe-network
+
   redis:
     image: redis:7.4-alpine
     container_name: ipoframe-redis
@@ -58,6 +86,34 @@ services:
       timeout: 5s
       retries: 5
 
+
+  redis-commander:
+    image: ghcr.io/joeferner/redis-commander:latest
+    container_name: ipoframe-redis-commander
+
+    profiles:
+      - tools
+
+    restart: unless-stopped
+
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+      HTTP_USER: ${REDIS_COMMANDER_USER}
+      HTTP_PASSWORD: ${REDIS_COMMANDER_PASSWORD}
+
+    ports:
+      - "127.0.0.1:8081:8081"
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    networks:
+      - ipoframe-network
+
   rabbitmq:
     image: rabbitmq:4-management
     container_name: ipoframe-rabbitmq
@@ -84,6 +140,40 @@ services:
       retries: 5
       start_period: 30s
 
+  flyway:
+    image: flyway/flyway:11.20.3
+
+    profiles:
+      - migration
+
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/${IPO_CORE_DB}
+      FLYWAY_USER: ${IPO_CORE_MIGRATOR_USER}
+      FLYWAY_PASSWORD: ${IPO_CORE_MIGRATOR_PASSWORD}
+
+      FLYWAY_LOCATIONS: filesystem:/flyway/migrations
+
+      FLYWAY_DEFAULT_SCHEMA: migration
+      FLYWAY_SCHEMAS: migration,reference,core,audit
+      FLYWAY_CREATE_SCHEMAS: "false"
+
+      FLYWAY_INIT_SQL: "SET ROLE ipo_core_owner"
+
+      FLYWAY_CLEAN_DISABLED: "true"
+      FLYWAY_VALIDATE_ON_MIGRATE: "true"
+      FLYWAY_CONNECT_RETRIES: "10"
+
+    volumes:
+     - ./services/ipo-core-service/src/main/resources/db/migration:/flyway/migrations:ro,Z
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    networks:
+      - ipoframe-network
+
+
 networks:
   ipoframe-network:
     driver: bridge
@@ -92,3 +182,4 @@ volumes:
   postgres_data:
   redis_data:
   rabbitmq_data:
+  pgadmin_data:
