@@ -1,0 +1,74 @@
+.DEFAULT_GOAL := help
+.RECIPEPREFIX := >
+
+.PHONY: help up down restart status logs \
+        tools-up tools-down \
+        db-bootstrap db-migrate db-info \
+        db-validate db-test db-backup db-restore
+
+help:
+> @echo "========================================"
+> @echo " IPOFrame Developer Command Center"
+> @echo "========================================"
+> @echo ""
+> @echo "Infrastructure:"
+> @echo "  make up            Start infrastructure"
+> @echo "  make down          Stop infrastructure"
+> @echo "  make restart       Restart infrastructure"
+> @echo "  make status        Container status"
+> @echo "  make logs          View logs"
+> @echo ""
+> @echo "Administration:"
+> @echo "  make tools-up      Start admin tools"
+> @echo "  make tools-down    Stop admin tools"
+> @echo ""
+> @echo "Database:"
+> @echo "  make db-bootstrap  Initialize database"
+> @echo "  make db-migrate    Apply migrations"
+> @echo "  make db-info       Migration status"
+> @echo "  make db-validate   Validate migrations"
+> @echo "  make db-test       Integration tests"
+> @echo "  make db-backup     Create backup"
+> @echo "  make db-restore BACKUP=/path/to/file.dump"
+
+up:
+> docker compose up -d
+
+down:
+> docker compose --profile tools down
+
+restart:
+> docker compose restart postgres redis rabbitmq
+
+status:
+> docker compose --profile tools ps
+
+logs:
+> docker compose logs -f
+
+tools-up:
+> docker compose --profile tools up -d pgadmin redis-commander
+
+tools-down:
+> docker compose --profile tools stop pgadmin redis-commander
+
+db-bootstrap:
+> bash infrastructure/database/bootstrap/01-bootstrap-ipo-core.sh
+
+db-migrate:
+> docker compose run --rm flyway migrate
+
+db-info:
+> docker compose run --rm flyway info
+
+db-validate:
+> docker compose run --rm flyway validate
+
+db-test:
+> bash infrastructure/database/scripts/test.sh
+
+db-backup:
+> bash infrastructure/database/scripts/backup.sh
+
+db-restore:
+> bash infrastructure/database/scripts/restore.sh "$(BACKUP)"
