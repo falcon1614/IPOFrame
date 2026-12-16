@@ -1,39 +1,30 @@
 package com.ipoframe.ipocore.reference.api;
 
+import com.ipoframe.ipocore.reference.api.dto.ReferenceStatusResponse;
+import com.ipoframe.ipocore.reference.application.ReferenceStatusService;
+
 import org.springframework.context.annotation.Profile;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 @Profile("dev")
 @RestController
 @RequestMapping("/api/v1/reference")
 public class ReferenceStatusController {
 
-    private final JdbcTemplate jdbcTemplate;
+    private final ReferenceStatusService service;
 
-    public ReferenceStatusController(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public ReferenceStatusController(
+            ReferenceStatusService service) {
+        this.service = service;
     }
 
     @GetMapping("/status")
-    public Map<String, Object> getReferenceStatus() {
+    public ReferenceStatusResponse getReferenceStatus() {
 
-        return jdbcTemplate.queryForMap("""
-            SELECT
-                current_database() AS database,
-                current_user AS database_user,
-                (SELECT COUNT(*) FROM reference.countries)
-                    AS countries,
-                (SELECT COUNT(*) FROM reference.currencies)
-                    AS currencies,
-                (SELECT COUNT(*) FROM reference.exchanges)
-                    AS exchanges,
-                (SELECT COUNT(*) FROM reference.data_sources)
-                    AS data_sources
-            """);
+        return ReferenceStatusResponse.from(
+            service.getStatus()
+        );
     }
 }
