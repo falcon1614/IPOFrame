@@ -1,0 +1,19 @@
+spring:
+  jpa:
+    show-sql: false
+
+  datasource:
+    hikari:
+      pool-name: IPOCoreTestPool
+      maximum-pool-size: 2
+      minimum-idle: 1
+
+logging:
+  level:
+    root: WARN
+    com.ipoframe.ipocore: INFO
+
+management:
+  endpoint:
+    health:
+      show-details: never

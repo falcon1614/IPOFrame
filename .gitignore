@@ -52,3 +52,8 @@ secrets/
 *.dump.sha256
 *.partial
 infrastructure/database/backups/
+
+# Local script backups
+*.bak
+*.orig
+*.swp

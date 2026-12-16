@@ -1,0 +1,14 @@
+spring:
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    root: INFO
+    com.ipoframe.ipocore: INFO
+    com.zaxxer.hikari: WARN
+
+management:
+  endpoint:
+    health:
+      show-details: never

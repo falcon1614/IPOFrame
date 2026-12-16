@@ -72,3 +72,20 @@ db-backup:
 
 db-restore:
 > bash infrastructure/database/scripts/restore.sh "$(BACKUP)"
+
+.PHONY: core-run core-build core-test core-health core-status
+
+core-run:
+>bash infrastructure/scripts/run-ipo-core-dev.sh
+
+core-build:
+>cd services/ipo-core-service && bash mvnw clean package -DskipTests
+
+core-test:
+>bash infrastructure/scripts/test-ipo-core.sh
+
+core-health:
+>curl -fsS http://127.0.0.1:8080/actuator/health | jq
+
+core-status:
+>curl -fsS http://127.0.0.1:8080/api/v1/reference/status | jq

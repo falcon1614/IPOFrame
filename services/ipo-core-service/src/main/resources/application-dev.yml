@@ -1,0 +1,19 @@
+spring:
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    com.ipoframe.ipocore: DEBUG
+    com.zaxxer.hikari: DEBUG
+    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: TRACE
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,mappings
+
+  endpoint:
+    health:
+      show-details: always
