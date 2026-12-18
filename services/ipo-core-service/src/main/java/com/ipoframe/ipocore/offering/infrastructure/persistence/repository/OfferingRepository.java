@@ -92,4 +92,52 @@ public interface OfferingRepository
     );
 
     long countByStatus(OfferingStatus status);
+
+    @EntityGraph(attributePaths = {
+        "company", "company.country", "currency"
+    })
+    @Query(
+        value = """
+            SELECT o FROM OfferingEntity o
+            LEFT JOIN o.company.country c
+            WHERE o.offeringType = :type
+              AND o.company.active = true
+              AND (:status IS NULL OR o.status = :status)
+              AND (:country IS NULL OR c.countryCode = :country)
+              AND (
+                  :mic IS NULL OR EXISTS (
+                      SELECT l.id FROM ListingEntity l
+                      WHERE l.offering = o
+                        AND l.exchange.mic = :mic
+                  )
+              )
+            """,
+        countQuery = """
+            SELECT COUNT(o) FROM OfferingEntity o
+            LEFT JOIN o.company.country c
+            WHERE o.offeringType = :type
+              AND o.company.active = true
+              AND (:status IS NULL OR o.status = :status)
+              AND (:country IS NULL OR c.countryCode = :country)
+              AND (
+                  :mic IS NULL OR EXISTS (
+                      SELECT l.id FROM ListingEntity l
+                      WHERE l.offering = o
+                        AND l.exchange.mic = :mic
+                  )
+              )
+            """
+    )
+    Page<OfferingEntity> discoverIpos(
+        @Param("type") OfferingType type,
+        @Param("status") OfferingStatus status,
+        @Param("country") String country,
+        @Param("mic") String mic,
+        Pageable pageable
+    );
+
+    long countByOfferingTypeAndStatus(
+        OfferingType offeringType,
+        OfferingStatus status
+    );
 }
