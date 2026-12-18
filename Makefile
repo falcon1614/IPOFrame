@@ -89,3 +89,17 @@ core-health:
 
 core-status:
 >curl -fsS http://127.0.0.1:8080/api/v1/reference/status | jq
+
+.PHONY: ingestion-run ingestion-test ingestion-lint ingestion-health
+
+ingestion-run:
+>cd services/ingestion-service && uv run uvicorn app.main:app --host 127.0.0.1 --port 8002 --reload
+
+ingestion-test:
+>cd services/ingestion-service && uv run pytest -v
+
+ingestion-lint:
+>cd services/ingestion-service && uv run ruff check app tests
+
+ingestion-health:
+>curl -fsS http://127.0.0.1:8002/health | jq
