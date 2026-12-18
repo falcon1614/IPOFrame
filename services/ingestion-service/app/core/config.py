@@ -15,6 +15,9 @@ class Settings(BaseSettings):
 
     raw_data_directory: str = "data/raw"
 
+    ipo_core_url: str = "http://127.0.0.1:8080"
+    ipo_ingestion_token: str = ""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         extra="ignore",

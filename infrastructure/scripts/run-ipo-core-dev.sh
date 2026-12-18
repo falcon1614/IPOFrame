@@ -50,4 +50,10 @@ echo "========================================"
 
 cd "$SERVICE_DIR"
 
+
+export IPO_INGESTION_TOKEN="$(
+    grep '^IPO_INGESTION_TOKEN=' /run/media/falcon/Local/IPOFrame/.env |
+    cut -d= -f2-
+)"
+
 exec bash mvnw spring-boot:run

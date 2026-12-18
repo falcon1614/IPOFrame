@@ -25,7 +25,44 @@ ingestion = IngestionService(
     storage,
 )
 
-app = FastAPI(
+
+import os
+from contextlib import asynccontextmanager
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from app.jobs.sec_job import run_sec_job
+
+
+@asynccontextmanager
+async def lifespan(app):
+
+    scheduler = AsyncIOScheduler(timezone="UTC")
+
+    enabled = (
+        os.getenv("ENABLE_SEC_SCHEDULER", "false")
+        .lower() == "true"
+    )
+
+    if enabled:
+        scheduler.add_job(
+            run_sec_job,
+            "interval",
+            hours=6,
+            args=[settings, ingestion],
+            id="sec-discovery",
+            max_instances=1,
+            coalesce=True,
+        )
+
+        scheduler.start()
+
+    try:
+        yield
+    finally:
+        if scheduler.running:
+            scheduler.shutdown(wait=False)
+
+
+app = FastAPI(\n    lifespan=lifespan,
     title=settings.app_name,
     version="0.1.0",
     description="Internal IPOFrame data ingestion service",
@@ -106,3 +143,33 @@ async def ingest_sec_company(cik: str):
             status_code=502,
             detail="Source retrieval or validation failed",
         ) from exc
+
+
+@app.post("/internal/v1/persist/sec/{cik}")
+async def persist_sec_company(cik: str):
+
+    from app.services.core_client import CoreClient
+
+    result = await ingest_sec_company(cik)
+
+    try:
+        saved = await CoreClient(
+            settings
+        ).persist_filings(
+            result["filings"],
+            result["raw_content_hash"],
+        )
+
+    except (httpx.HTTPError, RuntimeError) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="IPO Core persistence failed",
+        ) from exc
+
+    return {
+        "source": result["source"],
+        "cik": result["cik"],
+        "records_found": result["records_found"],
+        "records_accepted": len(saved),
+        "records": saved,
+    }
